@@ -1,11 +1,9 @@
-name: ULTRON Android APK Build
+name: ULTRON AI Android Build
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:
 
 jobs:
   build-apk:
@@ -33,10 +31,10 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload ULTRON Debug APK
+      - name: Upload ULTRON-AI-APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ultron-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: ULTRON-AI-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
