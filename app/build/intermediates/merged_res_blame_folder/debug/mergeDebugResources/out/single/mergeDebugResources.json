@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.ultron.ai.app-debug-49:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.ultron.ai.app-main-51:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.ultron.ai.app-debug-49:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.ultron.ai.app-main-51:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.ultron.ai.app-debug-49:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.ultron.ai.app-main-51:/drawable/ic_launcher_foreground.xml"
+    }
+]
