@@ -42,15 +42,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Publish GitHub Release v1.1.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk ULTRON-AI.apk
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 ULTRON-AI.apk --clobber
+          if gh release view v1.1.0 >/dev/null 2>&1; then
+            gh release upload v1.1.0 ULTRON-AI.apk --clobber
           else
-            gh release create v1.0.0 ULTRON-AI.apk \
-              --title "ULTRON AI v1.0.0" \
-              --notes "ULTRON AI v1.0.0 (Debug APK) — Voice-first personal Android assistant with futuristic red-and-black HUD. Download ULTRON-AI.apk and install on Android 8.0+ (Android 17 compatible)."
+            gh release create v1.1.0 ULTRON-AI.apk \
+              --title "ULTRON AI v1.1.0 (HUD v7.1)" \
+              --notes "ULTRON AI v7.1.0 — Cinematic 3D cyberpunk HUD, 24yo male voice engine (EN/BN/HI), always-on 'Hello Ultron' wake word, Error 11 offline fallback, and Accessibility hands-free control."
           fi

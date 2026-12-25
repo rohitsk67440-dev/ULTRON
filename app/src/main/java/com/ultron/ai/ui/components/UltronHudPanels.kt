@@ -14,24 +14,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ultron.ai.model.AssistantState
 import com.ultron.ai.model.SystemLogEntry
+import com.ultron.ai.ui.theme.ChamferedHudShape
 import com.ultron.ai.ui.theme.UltronColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -44,25 +47,13 @@ fun HudPanel(
     accentColor: Color = UltronColors.CrimsonPrimary,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = ChamferedHudShape(10.dp)
     Column(
         modifier = modifier
-            .background(UltronColors.PanelDark, RoundedCornerShape(4.dp))
-            .border(0.8.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-            .drawBehind {
-                val len = 10.dp.toPx()
-                val stroke = 2.dp.toPx()
-                // Top-left & top-right tech corner brackets
-                drawLine(accentColor, Offset(0f, 0f), Offset(len, 0f), stroke)
-                drawLine(accentColor, Offset(0f, 0f), Offset(0f, len), stroke)
-                drawLine(accentColor, Offset(size.width, 0f), Offset(size.width - len, 0f), stroke)
-                drawLine(accentColor, Offset(size.width, 0f), Offset(size.width, len), stroke)
-                // Bottom-left & bottom-right brackets
-                drawLine(accentColor, Offset(0f, size.height), Offset(len, size.height), stroke)
-                drawLine(accentColor, Offset(0f, size.height), Offset(0f, size.height - len), stroke)
-                drawLine(accentColor, Offset(size.width, size.height), Offset(size.width - len, size.height), stroke)
-                drawLine(accentColor, Offset(size.width, size.height), Offset(size.width, size.height - len), stroke)
-            }
-            .padding(10.dp)
+            .clip(shape)
+            .background(UltronColors.GlassCard, shape)
+            .border(1.dp, accentColor.copy(alpha = 0.72f), shape)
+            .padding(11.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -80,7 +71,7 @@ fun HudPanel(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.4.sp
+                letterSpacing = 1.5.sp
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -92,6 +83,8 @@ fun HudPanel(
 fun SystemStatusPanel(
     state: AssistantState,
     micGranted: Boolean,
+    isOnline: Boolean,
+    batteryPercent: Int,
     modifier: Modifier = Modifier
 ) {
     HudPanel(title = "SYSTEM STATUS", modifier = modifier) {
@@ -99,21 +92,22 @@ fun SystemStatusPanel(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Circular target reticle
-            Canvas(modifier = Modifier.size(44.dp)) {
+            Canvas(modifier = Modifier.size(40.dp)) {
                 val c = Offset(size.width / 2f, size.height / 2f)
                 val r = size.minDimension / 2f
-                drawCircle(UltronColors.CrimsonPrimary.copy(alpha = 0.6f), r, c, style = Stroke(1.5f))
-                drawCircle(UltronColors.CrimsonPrimary.copy(alpha = 0.35f), r * 0.6f, c, style = Stroke(1f))
+                drawCircle(UltronColors.CrimsonPrimary.copy(alpha = 0.7f), r, c, style = Stroke(1.5f))
+                drawCircle(UltronColors.CrimsonPrimary.copy(alpha = 0.35f), r * 0.58f, c, style = Stroke(1f))
                 drawLine(UltronColors.CrimsonPrimary, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1f)
                 drawLine(UltronColors.CrimsonPrimary, Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1f)
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HudKeyValue("POWER CORE", "100%")
+                HudKeyValue("POWER CORE", "$batteryPercent%")
                 HudKeyValue("SYSTEMS", if (state == AssistantState.PAUSED) "PAUSED" else "ONLINE")
-                HudKeyValue("MICROPHONE", if (micGranted) "AUTHORIZED" else "LOCKED")
-                HudKeyValue("VOICE STATE", state.name)
+                HudKeyValue("NETWORK", if (isOnline) "ONLINE" else "OFFLINE")
+                HudKeyValue("THREATS", "NONE")
+                HudKeyValue("MIC", if (micGranted) "AUTHORIZED" else "LOCKED")
+                HudKeyValue("STATE", state.name)
             }
         }
     }
@@ -128,13 +122,13 @@ private fun HudKeyValue(key: String, value: String) {
         Text(
             text = key,
             color = UltronColors.TextSecondary,
-            fontSize = 9.sp,
+            fontSize = 8.5.sp,
             fontFamily = FontFamily.Monospace
         )
         Text(
             text = value,
             color = UltronColors.TextRed,
-            fontSize = 9.sp,
+            fontSize = 8.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
@@ -146,8 +140,8 @@ fun AiCapabilitiesPanel(modifier: Modifier = Modifier) {
     HudPanel(title = "AI CAPABILITIES", modifier = modifier) {
         CapabilityBar("INTENT ENGINE", 1.0f)
         CapabilityBar("ACTION ROUTER", 1.0f)
-        CapabilityBar("SPEECH CORE", 0.96f)
-        CapabilityBar("MEMORY GUARD", 1.0f)
+        CapabilityBar("MALE VOICE", 0.98f)
+        CapabilityBar("WAKE GUARD", 0.95f)
     }
 }
 
@@ -217,6 +211,7 @@ private fun ProtocolStep(label: String, active: Boolean) {
 @Composable
 fun PowerCoreGauge(
     rmsLevel: Float,
+    batteryPercent: Int,
     state: AssistantState,
     modifier: Modifier = Modifier
 ) {
@@ -225,17 +220,18 @@ fun PowerCoreGauge(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(82.dp)
+                .height(92.dp)
         ) {
-            Canvas(modifier = Modifier.size(72.dp)) {
+            Canvas(modifier = Modifier.size(80.dp)) {
                 val stroke = 7.dp.toPx()
                 val segments = 12
                 val sweep = 22f
                 val gap = (360f / segments) - sweep
+                val filledSegments = ((batteryPercent / 100f) * segments).toInt().coerceIn(1, segments)
                 for (i in 0 until segments) {
-                    val active = state != AssistantState.PAUSED
+                    val active = state != AssistantState.PAUSED && i < filledSegments
                     drawArc(
-                        color = if (active) UltronColors.CrimsonPrimary else UltronColors.CrimsonDim,
+                        color = if (active) UltronColors.CrimsonPrimary else UltronColors.CrimsonDim.copy(alpha = 0.45f),
                         startAngle = i * (sweep + gap) - 90f,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -247,7 +243,7 @@ fun PowerCoreGauge(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (state == AssistantState.PAUSED) "HOLD" else "100%",
+                    text = if (state == AssistantState.PAUSED) "HOLD" else "$batteryPercent%",
                     color = UltronColors.TextPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -256,7 +252,7 @@ fun PowerCoreGauge(
                 Text(
                     text = "RMS ${(rmsLevel * 100).toInt()}%",
                     color = UltronColors.TextRed,
-                    fontSize = 7.sp,
+                    fontSize = 7.5.sp,
                     fontFamily = FontFamily.Monospace
                 )
             }
@@ -271,13 +267,29 @@ fun SystemLogPanel(
 ) {
     val formatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     HudPanel(title = "SYSTEM TELEMETRY", modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             logs.takeLast(5).forEach { entry ->
                 val time = formatter.format(Date(entry.timestampMillis))
+                val tagColor = when (entry.tag) {
+                    "WAKE" -> UltronColors.WarningAmber
+                    "VOICE_IN" -> UltronColors.CyanTelemetry
+                    "ACTION" -> UltronColors.SuccessGreen
+                    "ERROR", "WARN" -> UltronColors.CrimsonGlow
+                    else -> UltronColors.TextRed
+                }
                 Text(
-                    text = "$time [${entry.tag}] ${entry.message}",
-                    color = if (entry.isError) UltronColors.CrimsonGlow else UltronColors.TextSecondary,
-                    fontSize = 8.sp,
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = UltronColors.TextSecondary)) {
+                            append("$time ")
+                        }
+                        withStyle(SpanStyle(color = tagColor, fontWeight = FontWeight.Bold)) {
+                            append("[${entry.tag}] ")
+                        }
+                        withStyle(SpanStyle(color = if (entry.isError) UltronColors.CrimsonGlow else UltronColors.TextPrimary)) {
+                            append(entry.message)
+                        }
+                    },
+                    fontSize = 8.5.sp,
                     fontFamily = FontFamily.Monospace,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

@@ -37,6 +37,39 @@ class IntentUnderstandingEngine {
             return ParsedIntent(IntentType.UNSUPPORTED, text, detectedLang, confidence = 0.95f)
         }
 
+        // Offline Device Toggles: Flashlight
+        if (matchesAny(lower, listOf("flashlight", "torch", "flash on", "flash off", "টর্চ", "ফ্ল্যাশ", "टॉर्च", "फ्लैश"))) {
+            val enable = !matchesAny(lower, listOf("off", "disable", "বন্ধ", "बंद"))
+            return ParsedIntent(IntentType.TOGGLE_FLASHLIGHT, text, detectedLang, mapOf("enable" to enable.toString()), 0.92f)
+        }
+
+        // Offline Device Toggles: Volume
+        if (matchesAny(lower, listOf("volume up", "increase volume", "louder", "volume down", "decrease volume", "quieter", "mute", "ভলিউম", "आवाज़", "वॉल्यूम"))) {
+            val direction = when {
+                matchesAny(lower, listOf("mute", "silent", "মিউট", "म्यूट")) -> "mute"
+                matchesAny(lower, listOf("down", "decrease", "quieter", "lower", "কমাও", "कम")) -> "down"
+                else -> "up"
+            }
+            return ParsedIntent(IntentType.ADJUST_VOLUME, text, detectedLang, mapOf("direction" to direction), 0.9f)
+        }
+
+        // Hands-free Accessibility Navigation
+        if (matchesAny(lower, listOf("go back", "go home", "recent apps", "recents", "ব্যাক", "হোম", "वापस", "होम"))) {
+            val nav = when {
+                lower.contains("home") || lower.contains("হোম") || lower.contains("होम") -> "home"
+                lower.contains("recent") -> "recents"
+                else -> "back"
+            }
+            return ParsedIntent(IntentType.NAVIGATE_DEVICE, text, detectedLang, mapOf("action" to nav), 0.9f)
+        }
+
+        if (matchesAny(lower, listOf("click ", "tap ", "press "))) {
+            val target = extractAfterKeywords(text, listOf("click", "tap", "press"))
+            if (target.isNotBlank()) {
+                return ParsedIntent(IntentType.ACCESSIBILITY_CLICK, text, detectedLang, mapOf("target" to target), 0.86f)
+            }
+        }
+
         // 1. Notifications
         if (matchesAny(lower, listOf("notification", "notifications", "নোটিফিকেশন", "नोटिफिकेशन", "संदेश पढ़ो"))) {
             return ParsedIntent(IntentType.READ_NOTIFICATIONS, text, detectedLang, confidence = 0.9f)

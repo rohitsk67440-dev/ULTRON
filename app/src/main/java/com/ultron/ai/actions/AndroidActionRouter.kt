@@ -3,11 +3,15 @@ package com.ultron.ai.actions
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.provider.Settings
+import com.ultron.ai.integrations.accessibility.UltronAccessibilityService
 import com.ultron.ai.integrations.apps.AppCatalogHelper
 import com.ultron.ai.integrations.contacts.ContactResolver
 import com.ultron.ai.integrations.notifications.UltronNotificationListenerService
@@ -45,6 +49,10 @@ class AndroidActionRouter(
             IntentType.OPEN_GALLERY_FILES -> handleOpenGalleryOrFiles(step, language)
             IntentType.READ_NOTIFICATIONS -> handleReadNotifications(language)
             IntentType.OPEN_SETTINGS -> handleOpenSettings(step, language)
+            IntentType.TOGGLE_FLASHLIGHT -> handleToggleFlashlight(step, language)
+            IntentType.ADJUST_VOLUME -> handleAdjustVolume(step, language)
+            IntentType.NAVIGATE_DEVICE -> handleNavigateDevice(step, language)
+            IntentType.ACCESSIBILITY_CLICK -> handleAccessibilityClick(step, language)
             else -> ActionResult(
                 success = false,
                 spokenResponse = localize(
@@ -466,6 +474,84 @@ class AndroidActionRouter(
                 hi = "$section सेटिंग्स खोली जा रही हैं।"
             ),
             telemetry = "SETTINGS: $section"
+        )
+    }
+
+    private fun handleToggleFlashlight(step: ActionStep, language: SupportedLanguage): ActionResult {
+        val enable = step.parameters["enable"]?.toBooleanStrictOrNull() ?: true
+        return try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val cameraId = cm.cameraIdList.firstOrNull { id ->
+                cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            } ?: return ActionResult(false, "No flashlight hardware found.", "NO FLASHLIGHT")
+            cm.setTorchMode(cameraId, enable)
+            val msg = if (enable) {
+                localize(language, "Flashlight turned on.", "টর্চলাইট চালু করা হয়েছে।", "टॉर्च चालू कर दी गई है।")
+            } else {
+                localize(language, "Flashlight turned off.", "টর্চলাইট বন্ধ করা হয়েছে।", "टॉर्च बंद कर दी गई है।")
+            }
+            ActionResult(true, msg, "FLASHLIGHT ${if (enable) "ON" else "OFF"}")
+        } catch (e: Exception) {
+            ActionResult(false, "Unable to toggle flashlight.", "FLASHLIGHT ERROR: ${e.message}")
+        }
+    }
+
+    private fun handleAdjustVolume(step: ActionStep, language: SupportedLanguage): ActionResult {
+        val direction = step.parameters["direction"] ?: "up"
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val adj = when (direction) {
+            "down" -> AudioManager.ADJUST_LOWER
+            "mute" -> AudioManager.ADJUST_MUTE
+            else -> AudioManager.ADJUST_RAISE
+        }
+        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, adj, AudioManager.FLAG_SHOW_UI)
+        val msg = when (direction) {
+            "down" -> localize(language, "Lowering media volume.", "ভলিউম কমানো হচ্ছে।", "आवाज़ कम की जा रही है।")
+            "mute" -> localize(language, "Media volume muted.", "ভলিউম মিউট করা হয়েছে।", "आवाज़ म्यूट कर दी गई है।")
+            else -> localize(language, "Increasing media volume.", "ভলিউম বাড়ানো হচ্ছে।", "आवाज़ बढ़ाई जा रही है।")
+        }
+        return ActionResult(true, msg, "VOLUME $direction")
+    }
+
+    private fun handleNavigateDevice(step: ActionStep, language: SupportedLanguage): ActionResult {
+        val service = UltronAccessibilityService.instance
+            ?: return ActionResult(
+                false,
+                localize(
+                    language,
+                    "Hands-free navigation requires ULTRON Accessibility Service. Enable it in Privacy settings.",
+                    "হ্যান্ডস-ফ্রি নেভিগেশনের জন্য অ্যাক্সেসিবিলিটি সার্ভিস চালু করুন।",
+                    "हैंड्स-फ़्री नेविगेशन के लिए एक्सेसिबिलिटी सेवा चालू करें।"
+                ),
+                "ACCESSIBILITY NOT ENABLED"
+            )
+        val action = step.parameters["action"] ?: "back"
+        val ok = when (action) {
+            "home" -> service.navigateHome()
+            "recents" -> service.openRecents()
+            else -> service.navigateBack()
+        }
+        return ActionResult(ok, if (ok) "Done." else "Navigation failed.", "NAVIGATE $action")
+    }
+
+    private fun handleAccessibilityClick(step: ActionStep, language: SupportedLanguage): ActionResult {
+        val target = step.parameters["target"].orEmpty()
+        val service = UltronAccessibilityService.instance
+            ?: return ActionResult(
+                false,
+                localize(
+                    language,
+                    "Please enable ULTRON Accessibility Service in Privacy settings to click screen buttons.",
+                    "স্ক্রিন বাটনে ক্লিক করতে অ্যাক্সেসিবিলিটি সার্ভিস চালু করুন।",
+                    "स्क्रीन बटन दबाने के लिए एक्सेसिबिलिटी सेवा चालू करें।"
+                ),
+                "ACCESSIBILITY NOT ENABLED"
+            )
+        val ok = service.clickNodeByText(target)
+        return ActionResult(
+            ok,
+            if (ok) "Clicked $target." else "Could not find $target on screen.",
+            "CLICK $target -> $ok"
         )
     }
 

@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">ULTRON</string>
     <string name="notification_listener_label">ULTRON Notification Reader</string>
+    <string name="accessibility_service_label">ULTRON Hands-Free Control</string>
+    <string name="accessibility_service_description">Allows ULTRON to perform user-confirmed hands-free navigation, button clicks, and screen actions.</string>
 </resources>

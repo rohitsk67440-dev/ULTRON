@@ -39,8 +39,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Interactive glowing Ultron AI Reactor Core & Cybernetic Face HUD with animated voice waveform.
- * Tap to start listening, interrupt assistant speech, or pause.
+ * High-detail animated metallic 3D Ultron-style AI Core with layered glowing eye slits,
+ * concentric rotating radar/telemetry rings, micro-tick dials, and real-time voice waveform.
  */
 @Composable
 fun UltronReactorCore(
@@ -50,28 +50,30 @@ fun UltronReactorCore(
     modifier: Modifier = Modifier,
     coreSize: Dp = 260.dp
 ) {
-    val transition = rememberInfiniteTransition(label = "ultron_core")
-    val slowRotation by transition.animateFloat(
+    val transition = rememberInfiniteTransition(label = "ultron_3d_core")
+    val outerRot by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing)
-        ),
-        label = "slow_rot"
+        animationSpec = infiniteRepeatable(tween(20000, easing = LinearEasing)),
+        label = "outer_rot"
     )
-    val counterRotation by transition.animateFloat(
+    val midRot by transition.animateFloat(
         initialValue = 360f,
         targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing)
-        ),
-        label = "counter_rot"
+        animationSpec = infiniteRepeatable(tween(12000, easing = LinearEasing)),
+        label = "mid_rot"
+    )
+    val innerRot by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(7500, easing = LinearEasing)),
+        label = "inner_rot"
     )
     val pulse by transition.animateFloat(
         initialValue = 0.72f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+            tween(950, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulse"
@@ -79,20 +81,18 @@ fun UltronReactorCore(
     val wavePhase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = LinearEasing)
-        ),
+        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing)),
         label = "wave_phase"
     )
 
     val energy = when (state) {
-        AssistantState.LISTENING -> (0.55f + rmsLevel * 0.45f).coerceIn(0.4f, 1f)
-        AssistantState.SPEAKING -> (0.75f + 0.25f * pulse)
-        AssistantState.THINKING -> 0.9f
-        AssistantState.AWAITING_CONFIRMATION -> 0.85f
-        AssistantState.PAUSED -> 0.25f
-        AssistantState.ERROR -> 0.4f
-        AssistantState.IDLE -> 0.45f * pulse + 0.2f
+        AssistantState.LISTENING -> (0.58f + rmsLevel * 0.42f).coerceIn(0.45f, 1f)
+        AssistantState.SPEAKING -> (0.78f + 0.22f * pulse)
+        AssistantState.THINKING -> 0.94f
+        AssistantState.AWAITING_CONFIRMATION -> 0.88f
+        AssistantState.PAUSED -> 0.24f
+        AssistantState.ERROR -> 0.42f
+        AssistantState.IDLE -> 0.48f * pulse + 0.2f
     }
 
     val coreColor = when (state) {
@@ -106,7 +106,7 @@ fun UltronReactorCore(
         modifier = modifier
             .size(coreSize)
             .semantics {
-                contentDescription = "ULTRON Voice Core, state ${state.name}. Tap to speak or interrupt."
+                contentDescription = "ULTRON 3D AI Core, state ${state.name}. Tap to speak or interrupt."
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -119,12 +119,12 @@ fun UltronReactorCore(
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f
 
-            // Ambient radial reactor aura
+            // Deep crimson radial reactor bloom
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        coreColor.copy(alpha = 0.34f * energy),
-                        UltronColors.CrimsonDim.copy(alpha = 0.14f * energy),
+                        coreColor.copy(alpha = 0.40f * energy),
+                        UltronColors.RadialCrimsonGlow.copy(alpha = 0.45f * energy),
                         Color.Transparent
                     ),
                     center = center,
@@ -134,20 +134,21 @@ fun UltronReactorCore(
                 center = center
             )
 
-            // Outer HUD targeting ring + tick marks
-            rotate(degrees = slowRotation, pivot = center) {
+            // Outer micro-tick telemetry dial
+            rotate(degrees = outerRot, pivot = center) {
                 drawCircle(
                     color = coreColor.copy(alpha = 0.45f),
-                    radius = radius * 0.92f,
+                    radius = radius * 0.95f,
                     center = center,
-                    style = Stroke(width = 1.6f)
+                    style = Stroke(width = 1.2f)
                 )
-                for (i in 0 until 36) {
-                    val angle = Math.toRadians((i * 10).toDouble())
-                    val inner = if (i % 3 == 0) radius * 0.84f else radius * 0.88f
-                    val outer = radius * 0.92f
+                for (i in 0 until 72) {
+                    val angle = Math.toRadians((i * 5).toDouble())
+                    val isMajor = i % 6 == 0
+                    val inner = if (isMajor) radius * 0.87f else radius * 0.91f
+                    val outer = radius * 0.95f
                     drawLine(
-                        color = coreColor.copy(alpha = if (i % 3 == 0) 0.85f else 0.35f),
+                        color = coreColor.copy(alpha = if (isMajor) 0.9f else 0.3f),
                         start = Offset(
                             center.x + (inner * cos(angle)).toFloat(),
                             center.y + (inner * sin(angle)).toFloat()
@@ -156,136 +157,176 @@ fun UltronReactorCore(
                             center.x + (outer * cos(angle)).toFloat(),
                             center.y + (outer * sin(angle)).toFloat()
                         ),
-                        strokeWidth = if (i % 3 == 0) 2.4f else 1.2f
+                        strokeWidth = if (isMajor) 2.2f else 1f
                     )
                 }
             }
 
-            // Counter-rotating segmented arc ring
-            rotate(degrees = counterRotation, pivot = center) {
-                val arcRadius = radius * 0.78f
-                val arcTopLeft = Offset(center.x - arcRadius, center.y - arcRadius)
-                val arcSize = Size(arcRadius * 2f, arcRadius * 2f)
-                for (seg in 0 until 4) {
+            // Counter-rotating radar arcs
+            rotate(degrees = midRot, pivot = center) {
+                val arcR = radius * 0.82f
+                val tl = Offset(center.x - arcR, center.y - arcR)
+                val sz = Size(arcR * 2f, arcR * 2f)
+                for (seg in 0 until 3) {
                     drawArc(
-                        color = coreColor.copy(alpha = 0.75f * energy),
-                        startAngle = seg * 90f + 12f,
-                        sweepAngle = 62f,
+                        color = coreColor.copy(alpha = 0.78f * energy),
+                        startAngle = seg * 120f + 10f,
+                        sweepAngle = 82f,
                         useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(width = 4f, cap = StrokeCap.Round)
+                        topLeft = tl,
+                        size = sz,
+                        style = Stroke(width = 3.5f, cap = StrokeCap.Butt)
                     )
                 }
             }
 
-            // Animated circular voice waveform around the core
-            val waveBars = 48
-            val baseWaveRadius = radius * 0.68f
+            // Inner fast telemetry ring
+            rotate(degrees = innerRot, pivot = center) {
+                val arcR = radius * 0.72f
+                val tl = Offset(center.x - arcR, center.y - arcR)
+                val sz = Size(arcR * 2f, arcR * 2f)
+                for (seg in 0 until 6) {
+                    drawArc(
+                        color = UltronColors.CrimsonGlow.copy(alpha = 0.45f * energy),
+                        startAngle = seg * 60f + 8f,
+                        sweepAngle = 32f,
+                        useCenter = false,
+                        topLeft = tl,
+                        size = sz,
+                        style = Stroke(width = 2f)
+                    )
+                }
+            }
+
+            // Real-time circular voice waveform
+            val waveBars = 56
+            val baseWaveR = radius * 0.64f
             for (i in 0 until waveBars) {
                 val theta = (2.0 * PI * i / waveBars).toFloat()
-                val amplitude = when (state) {
-                    AssistantState.LISTENING -> (0.04f + rmsLevel * 0.14f) * (0.6f + 0.4f * sin(wavePhase + i * 0.5f))
-                    AssistantState.SPEAKING -> 0.11f * (0.5f + 0.5f * sin(wavePhase * 1.6f + i * 0.7f))
-                    AssistantState.THINKING -> 0.06f * (0.5f + 0.5f * sin(wavePhase * 2f + i * 0.4f))
-                    else -> 0.02f
+                val amp = when (state) {
+                    AssistantState.LISTENING -> (0.03f + rmsLevel * 0.14f) * (0.55f + 0.45f * sin(wavePhase + i * 0.45f))
+                    AssistantState.SPEAKING -> 0.10f * (0.45f + 0.55f * sin(wavePhase * 1.7f + i * 0.65f))
+                    AssistantState.THINKING -> 0.06f * (0.5f + 0.5f * sin(wavePhase * 2.2f + i * 0.4f))
+                    else -> 0.018f
                 }
-                val barStart = baseWaveRadius
-                val barEnd = baseWaveRadius + radius * amplitude
                 drawLine(
-                    color = UltronColors.CrimsonGlow.copy(alpha = 0.85f),
-                    start = Offset(
-                        center.x + barStart * cos(theta),
-                        center.y + barStart * sin(theta)
-                    ),
+                    color = UltronColors.CrimsonGlow.copy(alpha = 0.88f),
+                    start = Offset(center.x + baseWaveR * cos(theta), center.y + baseWaveR * sin(theta)),
                     end = Offset(
-                        center.x + barEnd * cos(theta),
-                        center.y + barEnd * sin(theta)
+                        center.x + (baseWaveR + radius * amp) * cos(theta),
+                        center.y + (baseWaveR + radius * amp) * sin(theta)
                     ),
-                    strokeWidth = 2.6f,
+                    strokeWidth = 2.4f,
                     cap = StrokeCap.Round
                 )
             }
 
-            // Cybernetic Ultron Head Silhouette & Glowing Reactor Eyes/Mouth
-            drawUltronCyberCore(center = center, r = radius * 0.56f, glowColor = coreColor, energy = energy)
+            // Layered 3D Metallic Ultron Core
+            drawMetallicUltronCore(center = center, r = radius * 0.55f, glowColor = coreColor, energy = energy)
         }
     }
 }
 
-private fun DrawScope.drawUltronCyberCore(
+private fun DrawScope.drawMetallicUltronCore(
     center: Offset,
     r: Float,
     glowColor: Color,
     energy: Float
 ) {
-    // Gunmetal armored helmet silhouette
-    val headPath = Path().apply {
-        moveTo(center.x, center.y - r * 0.96f)
-        lineTo(center.x + r * 0.72f, center.y - r * 0.56f)
-        lineTo(center.x + r * 0.82f, center.y + r * 0.12f)
-        lineTo(center.x + r * 0.50f, center.y + r * 0.76f)
-        lineTo(center.x, center.y + r * 0.96f)
-        lineTo(center.x - r * 0.50f, center.y + r * 0.76f)
-        lineTo(center.x - r * 0.82f, center.y + r * 0.12f)
-        lineTo(center.x - r * 0.72f, center.y - r * 0.56f)
-        close()
-    }
-    drawPath(
-        path = headPath,
-        brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF282B34), Color(0xFF101116), Color(0xFF1C1E25)),
-            startY = center.y - r,
-            endY = center.y + r
-        )
+    // 3D Titanium outer sphere base
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF343844), Color(0xFF161820), Color(0xFF07080B)),
+            center = Offset(center.x - r * 0.2f, center.y - r * 0.28f),
+            radius = r * 1.15f
+        ),
+        radius = r,
+        center = center
     )
-    drawPath(
-        path = headPath,
-        color = glowColor.copy(alpha = 0.7f),
-        style = Stroke(width = 2.5f)
+    drawCircle(
+        color = glowColor.copy(alpha = 0.65f),
+        radius = r,
+        center = center,
+        style = Stroke(width = 2f)
     )
 
-    // Forehead energy crest
+    // Armored brow & cheek plates (3D layered bevels)
+    val leftArmor = Path().apply {
+        moveTo(center.x - r * 0.06f, center.y - r * 0.92f)
+        lineTo(center.x - r * 0.78f, center.y - r * 0.42f)
+        lineTo(center.x - r * 0.85f, center.y + r * 0.16f)
+        lineTo(center.x - r * 0.48f, center.y + r * 0.68f)
+        lineTo(center.x - r * 0.10f, center.y + r * 0.28f)
+        close()
+    }
+    val rightArmor = Path().apply {
+        moveTo(center.x + r * 0.06f, center.y - r * 0.92f)
+        lineTo(center.x + r * 0.78f, center.y - r * 0.42f)
+        lineTo(center.x + r * 0.85f, center.y + r * 0.16f)
+        lineTo(center.x + r * 0.48f, center.y + r * 0.68f)
+        lineTo(center.x + r * 0.10f, center.y + r * 0.28f)
+        close()
+    }
+    val plateBrush = Brush.linearGradient(
+        colors = listOf(Color(0xFF3E4352), Color(0xFF15171F), Color(0xFF282C36)),
+        start = Offset(center.x - r, center.y - r),
+        end = Offset(center.x + r, center.y + r)
+    )
+    drawPath(leftArmor, brush = plateBrush)
+    drawPath(rightArmor, brush = plateBrush)
+    drawPath(leftArmor, color = Color(0xFF52586A), style = Stroke(width = 1.2f))
+    drawPath(rightArmor, color = Color(0xFF52586A), style = Stroke(width = 1.2f))
+
+    // Central cranial energy seam
     drawLine(
-        color = glowColor.copy(alpha = 0.85f * energy),
-        start = Offset(center.x, center.y - r * 0.86f),
-        end = Offset(center.x, center.y - r * 0.25f),
-        strokeWidth = 3.2f,
+        color = glowColor.copy(alpha = 0.9f * energy),
+        start = Offset(center.x, center.y - r * 0.90f),
+        end = Offset(center.x, center.y - r * 0.18f),
+        strokeWidth = 3f,
         cap = StrokeCap.Round
     )
 
-    // Left & Right Glowing Reactor Eyes
+    // Layered glowing eye slits (outer bloom + crimson core + plasma white center)
     val leftEye = Path().apply {
-        moveTo(center.x - r * 0.56f, center.y - r * 0.18f)
-        lineTo(center.x - r * 0.14f, center.y + r * 0.02f)
-        lineTo(center.x - r * 0.26f, center.y + r * 0.20f)
-        lineTo(center.x - r * 0.62f, center.y + r * 0.04f)
+        moveTo(center.x - r * 0.64f, center.y - r * 0.20f)
+        lineTo(center.x - r * 0.16f, center.y - r * 0.02f)
+        lineTo(center.x - r * 0.24f, center.y + r * 0.12f)
+        lineTo(center.x - r * 0.68f, center.y - r * 0.04f)
         close()
     }
     val rightEye = Path().apply {
-        moveTo(center.x + r * 0.56f, center.y - r * 0.18f)
-        lineTo(center.x + r * 0.14f, center.y + r * 0.02f)
-        lineTo(center.x + r * 0.26f, center.y + r * 0.20f)
-        lineTo(center.x + r * 0.62f, center.y + r * 0.04f)
+        moveTo(center.x + r * 0.64f, center.y - r * 0.20f)
+        lineTo(center.x + r * 0.16f, center.y - r * 0.02f)
+        lineTo(center.x + r * 0.24f, center.y + r * 0.12f)
+        lineTo(center.x + r * 0.68f, center.y - r * 0.04f)
         close()
     }
 
-    val eyeGlow = glowColor.copy(alpha = (0.7f + 0.3f * energy).coerceIn(0f, 1f))
-    drawPath(leftEye, color = eyeGlow)
-    drawPath(rightEye, color = eyeGlow)
-    drawPath(leftEye, color = Color.White.copy(alpha = 0.65f * energy), style = Stroke(width = 1.5f))
-    drawPath(rightEye, color = Color.White.copy(alpha = 0.65f * energy), style = Stroke(width = 1.5f))
+    drawPath(leftEye, color = glowColor.copy(alpha = 0.45f * energy), style = Stroke(width = 7f))
+    drawPath(rightEye, color = glowColor.copy(alpha = 0.45f * energy), style = Stroke(width = 7f))
+    drawPath(leftEye, color = glowColor.copy(alpha = (0.75f + 0.25f * energy).coerceIn(0f, 1f)))
+    drawPath(rightEye, color = glowColor.copy(alpha = (0.75f + 0.25f * energy).coerceIn(0f, 1f)))
+    drawPath(leftEye, color = Color.White.copy(alpha = 0.72f * energy), style = Stroke(width = 1.4f))
+    drawPath(rightEye, color = Color.White.copy(alpha = 0.72f * energy), style = Stroke(width = 1.4f))
 
-    // Glowing Mouth Reactor Core
-    val mouthPath = Path().apply {
-        moveTo(center.x - r * 0.38f, center.y + r * 0.44f)
-        lineTo(center.x, center.y + r * 0.32f)
-        lineTo(center.x + r * 0.38f, center.y + r * 0.44f)
-        lineTo(center.x + r * 0.28f, center.y + r * 0.62f)
-        lineTo(center.x, center.y + r * 0.52f)
-        lineTo(center.x - r * 0.28f, center.y + r * 0.62f)
-        close()
+    // Segmented harmonic reactor mouth grille (5 vertical plasma vents)
+    for (i in -2..2) {
+        val x = center.x + i * r * 0.13f
+        val halfH = r * (0.14f - kotlin.math.abs(i) * 0.02f) * (0.7f + 0.3f * energy)
+        val yMid = center.y + r * 0.48f
+        drawLine(
+            color = glowColor.copy(alpha = 0.9f * energy),
+            start = Offset(x, yMid - halfH),
+            end = Offset(x, yMid + halfH),
+            strokeWidth = 4.2f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.65f * energy),
+            start = Offset(x, yMid - halfH * 0.55f),
+            end = Offset(x, yMid + halfH * 0.55f),
+            strokeWidth = 1.5f,
+            cap = StrokeCap.Round
+        )
     }
-    drawPath(mouthPath, color = eyeGlow)
-    drawPath(mouthPath, color = Color.White.copy(alpha = 0.55f * energy), style = Stroke(width = 1.2f))
 }

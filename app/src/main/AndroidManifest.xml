@@ -2,16 +2,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Transparent voice activation -->
+    <!-- Transparent voice activation & always-on wake word -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Modular AI provider & online speech recognition if needed -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Hybrid online/offline network detection & modular AI provider -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Contacts lookup for voice calling/messaging (requested only when needed) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Contacts lookup & calling (requested only when needed, with confirmation) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Direct call only after explicit confirmation & permission -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+
     <!-- Alarm & timer creation via official AlarmClock intents -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Package visibility for searching & launching installed apps (Android 11+) -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -55,6 +64,8 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="unspecified"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:theme="@style/Theme.ULTRON"
             android:windowSoftInputMode="stateAlwaysHidden">
             <intent-filter>
@@ -67,6 +78,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Always-on "Hello Ultron" Wake Word Foreground Service -->
+        <service
+            android:name=".service.UltronForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- Explicit user-consented Notification Access service -->
         <service
             android:name=".integrations.notifications.UltronNotificationListenerService"
@@ -76,6 +94,20 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- Explicit user-consented Accessibility Service for hands-free navigation -->
+        <service
+            android:name=".integrations.accessibility.UltronAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/ultron_accessibility_service" />
         </service>
     </application>
 

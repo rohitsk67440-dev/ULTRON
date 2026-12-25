@@ -65,4 +65,22 @@ class IntentAndPlannerTest {
         memory.clear()
         assertEquals(0, memory.turns.value.size)
     }
+
+    @Test
+    fun `parses offline flashlight and volume intents`() {
+        val flashOn = intentEngine.understand("Turn flashlight on", SupportedLanguage.ENGLISH)
+        assertEquals(IntentType.TOGGLE_FLASHLIGHT, flashOn.type)
+        assertEquals("true", flashOn.entities["enable"])
+
+        val volDown = intentEngine.understand("Volume down", SupportedLanguage.ENGLISH)
+        assertEquals(IntentType.ADJUST_VOLUME, volDown.type)
+        assertEquals("down", volDown.entities["direction"])
+    }
+
+    @Test
+    fun `matches hello ultron wake word`() {
+        assertTrue(com.ultron.ai.voice.WakeWordEngine.matchesWakeWord("Hello Ultron"))
+        assertTrue(com.ultron.ai.voice.WakeWordEngine.matchesWakeWord("hey ultron open camera"))
+        assertFalse(com.ultron.ai.voice.WakeWordEngine.matchesWakeWord("hello world"))
+    }
 }
